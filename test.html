@@ -1,0 +1,866 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TI-84 ACT Program Tests</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=VT323&family=Share+Tech+Mono&display=swap');
+
+  :root {
+    --bg: #0a0c0a;
+    --surface: #0f130f;
+    --border: #1a2e1a;
+    --green: #39d353;
+    --green-dim: #1a6b2a;
+    --green-glow: rgba(57,211,83,0.15);
+    --amber: #f0a500;
+    --red: #e05252;
+    --pass: #39d353;
+    --fail: #e05252;
+    --skip: #666;
+    --text: #c8e6c9;
+    --text-dim: #4a6b4a;
+    --mono: 'Share Tech Mono', monospace;
+    --display: 'VT323', monospace;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--mono);
+    font-size: 13px;
+    line-height: 1.6;
+    min-height: 100vh;
+  }
+
+  /* scanline overlay */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background: repeating-linear-gradient(
+      0deg,
+      transparent,
+      transparent 2px,
+      rgba(0,0,0,0.07) 2px,
+      rgba(0,0,0,0.07) 4px
+    );
+    pointer-events: none;
+    z-index: 9999;
+  }
+
+  .header {
+    border-bottom: 1px solid var(--border);
+    padding: 28px 32px 20px;
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 16px;
+  }
+
+  .header-left h1 {
+    font-family: var(--display);
+    font-size: 42px;
+    color: var(--green);
+    text-shadow: 0 0 20px rgba(57,211,83,0.5);
+    letter-spacing: 2px;
+    line-height: 1;
+  }
+
+  .header-left p {
+    color: var(--text-dim);
+    font-size: 11px;
+    letter-spacing: 1px;
+    margin-top: 6px;
+  }
+
+  .header-right {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
+
+  .scoreboard {
+    padding: 8px 24px 8px 16px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    font-family: var(--display);
+    font-size: 22px;
+    display: flex;
+    gap: 20px;
+  }
+
+  .scoreboard span { color: var(--text-dim); }
+  .scoreboard .s-pass { color: var(--pass); text-shadow: 0 0 8px rgba(57,211,83,0.4); }
+  .scoreboard .s-fail { color: var(--fail); }
+  .scoreboard .s-skip { color: var(--skip); }
+
+  .btn {
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    padding: 8px 16px;
+    border: 1px solid var(--green-dim);
+    background: transparent;
+    color: var(--green);
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .btn:hover { background: var(--green-glow); border-color: var(--green); }
+  .btn.amber { border-color: #6b4800; color: var(--amber); }
+  .btn.amber:hover { background: rgba(240,165,0,0.1); border-color: var(--amber); }
+
+  .main { padding: 24px 32px 60px; max-width: 1100px; }
+
+  .prog-section {
+    margin-bottom: 40px;
+    border: 1px solid var(--border);
+  }
+
+  .prog-header {
+    background: var(--surface);
+    padding: 10px 16px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .prog-name {
+    font-family: var(--display);
+    font-size: 24px;
+    color: var(--amber);
+    letter-spacing: 2px;
+  }
+
+  .prog-desc {
+    color: var(--text-dim);
+    font-size: 11px;
+    letter-spacing: 0.5px;
+  }
+
+  .prog-badge {
+    margin-left: auto;
+    font-family: var(--display);
+    font-size: 18px;
+    padding: 2px 10px;
+    border: 1px solid var(--border);
+  }
+
+  .sub-header {
+    background: rgba(26,46,26,0.4);
+    padding: 6px 16px;
+    border-bottom: 1px solid var(--border);
+    font-size: 10px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--text-dim);
+  }
+
+  .test-row {
+    display: grid;
+    grid-template-columns: 28px 1fr 1fr 120px 1fr;
+    gap: 0;
+    border-bottom: 1px solid var(--border);
+    min-height: 44px;
+  }
+  .test-row:last-child { border-bottom: none; }
+
+  .test-row > * {
+    padding: 8px 12px;
+    display: flex;
+    align-items: center;
+    border-right: 1px solid var(--border);
+  }
+  .test-row > *:last-child { border-right: none; }
+
+  .test-num {
+    color: var(--text-dim);
+    font-size: 11px;
+    justify-content: center;
+  }
+
+  .test-input {
+    color: var(--text-dim);
+    font-size: 11px;
+    line-height: 1.5;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 1px;
+  }
+
+  .test-input .label { color: var(--text-dim); font-size: 10px; letter-spacing: 1px; }
+  .test-input .vals { color: var(--text); }
+
+  .test-expected {
+    font-size: 11px;
+    color: var(--green-dim);
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 1px;
+  }
+  .test-expected .exp-val { color: #6bbf7a; font-size: 12px; }
+
+  .test-actual {
+    flex-direction: column;
+    gap: 4px;
+    padding: 6px 10px;
+  }
+
+  .test-actual input {
+    background: rgba(57,211,83,0.05);
+    border: 1px solid var(--green-dim);
+    color: var(--green);
+    font-family: var(--mono);
+    font-size: 12px;
+    padding: 3px 7px;
+    width: 100%;
+    outline: none;
+    transition: border-color 0.15s, box-shadow 0.15s;
+  }
+  .test-actual input:focus {
+    border-color: var(--green);
+    box-shadow: 0 0 6px rgba(57,211,83,0.2);
+  }
+
+  .test-status {
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+
+  .status-btn {
+    font-family: var(--mono);
+    font-size: 10px;
+    letter-spacing: 1px;
+    padding: 3px 8px;
+    border: 1px solid;
+    background: transparent;
+    cursor: pointer;
+    transition: all 0.12s;
+    text-transform: uppercase;
+  }
+
+  .status-btn.pass { border-color: var(--green-dim); color: var(--green-dim); }
+  .status-btn.pass:hover, .status-btn.pass.active {
+    background: rgba(57,211,83,0.15);
+    border-color: var(--green);
+    color: var(--green);
+    text-shadow: 0 0 8px rgba(57,211,83,0.5);
+  }
+
+  .status-btn.fail { border-color: #5a2020; color: #7a3030; }
+  .status-btn.fail:hover, .status-btn.fail.active {
+    background: rgba(224,82,82,0.12);
+    border-color: var(--red);
+    color: var(--red);
+  }
+
+  .status-btn.skip { border-color: #333; color: #444; }
+  .status-btn.skip:hover, .status-btn.skip.active {
+    background: rgba(100,100,100,0.1);
+    border-color: var(--skip);
+    color: var(--skip);
+  }
+
+  .notes-row {
+    border-bottom: 1px solid var(--border);
+    padding: 6px 16px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    background: rgba(0,0,0,0.2);
+  }
+  .notes-row:last-child { border-bottom: none; }
+
+  .notes-label {
+    color: var(--text-dim);
+    font-size: 10px;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    white-space: nowrap;
+    min-width: 50px;
+  }
+
+  .notes-row input {
+    flex: 1;
+    background: transparent;
+    border: none;
+    border-bottom: 1px solid var(--border);
+    color: var(--amber);
+    font-family: var(--mono);
+    font-size: 12px;
+    padding: 2px 4px;
+    outline: none;
+  }
+  .notes-row input:focus { border-bottom-color: var(--amber); }
+  .notes-row input::placeholder { color: #3a3a2a; }
+
+  .col-header {
+    display: grid;
+    grid-template-columns: 28px 1fr 1fr 120px 1fr;
+    gap: 0;
+    background: rgba(0,0,0,0.3);
+    border-bottom: 1px solid var(--border);
+    font-size: 9px;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    color: var(--text-dim);
+  }
+  .col-header > * {
+    padding: 5px 12px;
+    border-right: 1px solid var(--border);
+  }
+  .col-header > *:last-child { border-right: none; }
+
+  .cursor {
+    display: inline-block;
+    width: 8px;
+    height: 14px;
+    background: var(--green);
+    margin-left: 4px;
+    vertical-align: middle;
+    animation: blink 1s step-end infinite;
+  }
+  @keyframes blink { 0%,100%{opacity:1} 50%{opacity:0} }
+
+  .timestamp-bar {
+    padding: 6px 32px;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    border-top: 1px solid var(--border);
+    display: flex;
+    gap: 24px;
+    font-size: 10px;
+    color: var(--text-dim);
+    letter-spacing: 0.5px;
+  }
+  .timestamp-bar span { color: var(--text); }
+
+  /* export modal */
+  .modal-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.85);
+    z-index: 1000;
+    align-items: center;
+    justify-content: center;
+  }
+  .modal-overlay.open { display: flex; }
+
+  .modal {
+    background: var(--bg);
+    border: 1px solid var(--green);
+    box-shadow: 0 0 40px rgba(57,211,83,0.15);
+    width: 640px;
+    max-height: 80vh;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .modal-header {
+    padding: 14px 20px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-family: var(--display);
+    font-size: 22px;
+    color: var(--amber);
+  }
+
+  .modal-close {
+    background: none;
+    border: none;
+    color: var(--text-dim);
+    cursor: pointer;
+    font-size: 20px;
+    font-family: var(--mono);
+  }
+  .modal-close:hover { color: var(--red); }
+
+  .modal-body {
+    flex: 1;
+    overflow: auto;
+    padding: 16px 20px;
+  }
+
+  .modal-body pre {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    padding: 16px;
+    font-family: var(--mono);
+    font-size: 11px;
+    color: #8fbf8f;
+    overflow: auto;
+    max-height: 340px;
+    white-space: pre-wrap;
+  }
+
+  .modal-footer {
+    padding: 14px 20px;
+    border-top: 1px solid var(--border);
+    display: flex;
+    gap: 10px;
+    justify-content: flex-end;
+  }
+
+  @media print {
+    body::before { display: none; }
+    .header-right, .test-status, .test-actual input, .notes-row input { -webkit-print-color-adjust: exact; }
+    .modal-overlay { display: none !important; }
+    .btn { display: none; }
+  }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-left">
+    <h1>TI-84 ACT TEST LOG<span class="cursor"></span></h1>
+    <p>PROGRAM VERIFICATION // ACT MATH SUITE // MANUAL TEST RUNNER</p>
+  </div>
+  <div class="header-right">
+    <div class="scoreboard">
+      <span>PASS <b class="s-pass" id="count-pass">0</b></span>
+      <span>FAIL <b class="s-fail" id="count-fail">0</b></span>
+      <span>SKIP <b class="s-skip" id="count-skip">0</b></span>
+    </div>
+    <button class="btn amber" onclick="openExport()">EXPORT JSON</button>
+    <button class="btn" onclick="window.print()">PRINT REPORT</button>
+  </div>
+</div>
+
+<div class="timestamp-bar">
+  <div>SESSION START: <span id="ts-start"></span></div>
+  <div>LAST UPDATE: <span id="ts-last">—</span></div>
+  <div>CALCULATOR: <span>TI-84 PLUS</span></div>
+  <div>OS MODE: <span>DEGREE</span></div>
+</div>
+
+<div class="main" id="main"></div>
+
+<!-- Export Modal -->
+<div class="modal-overlay" id="modal">
+  <div class="modal">
+    <div class="modal-header">
+      EXPORT RESULTS
+      <button class="modal-close" onclick="closeExport()">✕</button>
+    </div>
+    <div class="modal-body">
+      <pre id="export-pre"></pre>
+    </div>
+    <div class="modal-footer">
+      <button class="btn" onclick="copyExport()">COPY TO CLIPBOARD</button>
+      <button class="btn" onclick="downloadExport()">DOWNLOAD .JSON</button>
+      <button class="btn amber" onclick="closeExport()">CLOSE</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const TESTS = [
+  {
+    id: 'QUADFORM',
+    name: 'QUADFORM',
+    desc: 'Quadratic Formula — AX²+BX+C=0',
+    groups: [
+      {
+        label: 'Two Real Roots',
+        tests: [
+          { inputs: 'A=2, B=-4, C=-6', expected: 'X1=3\nX2=-1' },
+          { inputs: 'A=1, B=-5, C=6', expected: 'X1=3\nX2=2' },
+          { inputs: 'A=5, B=-2, C=-6', expected: 'X1≈1.3136\nX2≈-0.9136' },
+        ]
+      },
+      {
+        label: 'One Root (Double)',
+        tests: [
+          { inputs: 'A=1, B=2, C=1', expected: 'X=-1' },
+          { inputs: 'A=1, B=-6, C=9', expected: 'X=3' },
+        ]
+      },
+      {
+        label: 'Complex Roots',
+        tests: [
+          { inputs: 'A=1, B=0, C=4', expected: 'Real=0\nImag=2' },
+          { inputs: 'A=1, B=2, C=5', expected: 'Real=-1\nImag=2' },
+        ]
+      }
+    ]
+  },
+  {
+    id: 'DISTMID',
+    name: 'DISTMID',
+    desc: 'Distance & Midpoint',
+    groups: [
+      {
+        label: 'Test Cases',
+        tests: [
+          { inputs: 'X1=1, Y1=2\nX2=4, Y2=6', expected: 'Dist=5\nMidX=2.5\nMidY=4' },
+          { inputs: 'X1=0, Y1=0\nX2=3, Y2=4', expected: 'Dist=5\nMidX=1.5\nMidY=2' },
+          { inputs: 'X1=-1, Y1=-1\nX2=1, Y2=1', expected: 'Dist≈2.828\nMidX=0\nMidY=0' },
+        ]
+      }
+    ]
+  },
+  {
+    id: 'LINEQ',
+    name: 'LINEQ',
+    desc: 'Line Equation from Two Points',
+    groups: [
+      {
+        label: 'Slope-Intercept',
+        tests: [
+          { inputs: 'X1=2, Y1=3\nX2=6, Y2=7', expected: 'Slope=1\nY-Int=1' },
+          { inputs: 'X1=0, Y1=0\nX2=4, Y2=8', expected: 'Slope=2\nY-Int=0' },
+          { inputs: 'X1=0, Y1=3\nX2=4, Y2=3', expected: 'Slope=0\nY-Int=3' },
+        ]
+      },
+      {
+        label: 'Vertical Line',
+        tests: [
+          { inputs: 'X1=1, Y1=5\nX2=1, Y2=9', expected: 'VERTICAL LINE\nX=1' },
+        ]
+      }
+    ]
+  },
+  {
+    id: 'CIRCFORM',
+    name: 'CIRCFORM',
+    desc: 'Circle Formulas (Menu)',
+    groups: [
+      {
+        label: 'Option 1 — Area + Circumference',
+        tests: [
+          { inputs: 'R=5', expected: 'Area≈78.54\nCirc≈31.42' },
+          { inputs: 'R=1', expected: 'Area≈3.14\nCirc≈6.28' },
+        ]
+      },
+      {
+        label: 'Option 2 — Arc Length',
+        tests: [
+          { inputs: 'R=6, Angle=90°', expected: 'Arc≈9.42' },
+          { inputs: 'R=10, Angle=180°', expected: 'Arc≈31.42' },
+        ]
+      },
+      {
+        label: 'Option 3 — Sector Area',
+        tests: [
+          { inputs: 'R=6, Angle=90°', expected: 'Sector≈28.27' },
+          { inputs: 'R=4, Angle=45°', expected: 'Sector≈6.28' },
+        ]
+      }
+    ]
+  },
+  {
+    id: 'TRIANGLE',
+    name: 'TRIANGLE',
+    desc: 'Triangle Solver (Menu)',
+    groups: [
+      {
+        label: 'Option 1 — SAS Area (½bh)',
+        tests: [
+          { inputs: 'Base=10, Height=4', expected: 'Area=20' },
+          { inputs: 'Base=6, Height=3', expected: 'Area=9' },
+        ]
+      },
+      {
+        label: "Option 2 — Heron's Formula (SSS)",
+        tests: [
+          { inputs: 'A=3, B=4, C=5', expected: 'Area=6' },
+          { inputs: 'A=5, B=6, C=7', expected: 'Area≈14.70' },
+        ]
+      },
+      {
+        label: 'Option 3 — Law of Cosines',
+        tests: [
+          { inputs: 'A=5, B=7, Angle C=60°', expected: 'Side C≈6.24' },
+          { inputs: 'A=3, B=4, Angle C=90°', expected: 'Side C=5' },
+        ]
+      },
+      {
+        label: 'Option 4 — Law of Sines',
+        tests: [
+          { inputs: 'Side A=10, Ang A=30°, Ang B=45°', expected: 'Side B≈14.14' },
+          { inputs: 'Side A=8, Ang A=60°, Ang B=45°', expected: 'Side B≈6.53' },
+        ]
+      }
+    ]
+  },
+  {
+    id: 'SYSTEMEQ',
+    name: 'SYSTEMEQ',
+    desc: 'System of Equations (Cramer\'s Rule)',
+    groups: [
+      {
+        label: 'Unique Solutions',
+        tests: [
+          { inputs: 'A=2, B=3, C=1, D=-1\nE=12, F=1', expected: 'X=3\nY=2' },
+          { inputs: 'A=1, B=1, C=1, D=-1\nE=10, F=2', expected: 'X=6\nY=4' },
+          { inputs: 'A=3, B=-2, C=1, D=1\nE=7, F=3', expected: 'X≈2.2\nY≈0.6' },
+        ]
+      },
+      {
+        label: 'No Unique Solution',
+        tests: [
+          { inputs: 'A=1, B=2, C=2, D=4\nE=5, F=10', expected: 'NO UNIQUE SOLN' },
+        ]
+      }
+    ]
+  },
+  {
+    id: 'PERCENT',
+    name: 'PERCENT',
+    desc: 'Percentage Solver (Menu)',
+    groups: [
+      {
+        label: 'Option 1 — Find %',
+        tests: [
+          { inputs: 'Part=25, Whole=200', expected: '12.5%' },
+          { inputs: 'Part=3, Whole=4', expected: '75%' },
+        ]
+      },
+      {
+        label: 'Option 2 — Find Part',
+        tests: [
+          { inputs: 'Whole=80, %=25', expected: 'Part=20' },
+          { inputs: 'Whole=200, %=15', expected: 'Part=30' },
+        ]
+      },
+      {
+        label: 'Option 3 — Find Whole',
+        tests: [
+          { inputs: 'Part=18, %=30', expected: 'Whole=60' },
+          { inputs: 'Part=5, %=20', expected: 'Whole=25' },
+        ]
+      }
+    ]
+  }
+];
+
+// State: { 'QUADFORM_0_0': { status, actual, note }, ... }
+const state = {};
+
+function key(progId, gi, ti) { return `${progId}_${gi}_${ti}`; }
+
+function getState(k) {
+  return state[k] || { status: null, actual: '', note: '' };
+}
+
+function buildUI() {
+  const main = document.getElementById('main');
+
+  TESTS.forEach(prog => {
+    const sec = document.createElement('div');
+    sec.className = 'prog-section';
+    sec.id = `sec-${prog.id}`;
+
+    const header = `
+      <div class="prog-header">
+        <span class="prog-name">${prog.name}</span>
+        <span class="prog-desc">// ${prog.desc}</span>
+        <span class="prog-badge" id="badge-${prog.id}">—</span>
+      </div>`;
+
+    let groupsHTML = '';
+    prog.groups.forEach((group, gi) => {
+      groupsHTML += `<div class="sub-header">${group.label}</div>`;
+      groupsHTML += `
+        <div class="col-header">
+          <div>#</div>
+          <div>INPUTS</div>
+          <div>EXPECTED</div>
+          <div>STATUS</div>
+          <div>ACTUAL OUTPUT</div>
+        </div>`;
+
+      group.tests.forEach((test, ti) => {
+        const k = key(prog.id, gi, ti);
+        const s = getState(k);
+        groupsHTML += `
+          <div class="test-row" id="row-${k}">
+            <div class="test-num">${ti+1}</div>
+            <div class="test-input"><span class="vals">${test.inputs.replace(/\n/g,'<br>')}</span></div>
+            <div class="test-expected"><span class="exp-val">${test.expected.replace(/\n/g,'<br>')}</span></div>
+            <div class="test-status">
+              <button class="status-btn pass ${s.status==='pass'?'active':''}" onclick="setStatus('${k}','pass')">PASS</button>
+              <button class="status-btn fail ${s.status==='fail'?'active':''}" onclick="setStatus('${k}','fail')">FAIL</button>
+              <button class="status-btn skip ${s.status==='skip'?'active':''}" onclick="setStatus('${k}','skip')">SKIP</button>
+            </div>
+            <div class="test-actual">
+              <input type="text" placeholder="type actual output…" value="${s.actual}"
+                oninput="setActual('${k}', this.value)"
+                onkeydown="if(event.key==='Enter'){nextInput(this)}">
+            </div>
+          </div>
+          <div class="notes-row" id="note-row-${k}">
+            <span class="notes-label">NOTE</span>
+            <input type="text" placeholder="optional notes…" value="${s.note}"
+              oninput="setNote('${k}', this.value)">
+          </div>`;
+      });
+    });
+
+    sec.innerHTML = header + groupsHTML;
+    main.appendChild(sec);
+  });
+}
+
+function setStatus(k, status) {
+  if (!state[k]) state[k] = { status: null, actual: '', note: '' };
+  state[k].status = state[k].status === status ? null : status;
+  updateRow(k);
+  updateScores();
+  updateTimestamp();
+}
+
+function setActual(k, val) {
+  if (!state[k]) state[k] = { status: null, actual: '', note: '' };
+  state[k].actual = val;
+  updateTimestamp();
+}
+
+function setNote(k, val) {
+  if (!state[k]) state[k] = { status: null, actual: '', note: '' };
+  state[k].note = val;
+  updateTimestamp();
+}
+
+function updateRow(k) {
+  const s = state[k];
+  const row = document.getElementById(`row-${k}`);
+  if (!row) return;
+
+  const btns = row.querySelectorAll('.status-btn');
+  btns.forEach(btn => {
+    btn.classList.remove('active');
+    if (s && s.status && btn.classList.contains(s.status)) btn.classList.add('active');
+  });
+
+  row.style.background = s && s.status === 'pass' ? 'rgba(57,211,83,0.04)'
+    : s && s.status === 'fail' ? 'rgba(224,82,82,0.04)'
+    : '';
+}
+
+function updateScores() {
+  let pass=0, fail=0, skip=0;
+  Object.values(state).forEach(s => {
+    if (s.status === 'pass') pass++;
+    else if (s.status === 'fail') fail++;
+    else if (s.status === 'skip') skip++;
+  });
+  document.getElementById('count-pass').textContent = pass;
+  document.getElementById('count-fail').textContent = fail;
+  document.getElementById('count-skip').textContent = skip;
+
+  // update per-program badges
+  TESTS.forEach(prog => {
+    let pp=0, pf=0, total=0;
+    prog.groups.forEach((g, gi) => {
+      g.tests.forEach((t, ti) => {
+        total++;
+        const s = state[key(prog.id, gi, ti)];
+        if (s && s.status === 'pass') pp++;
+        if (s && s.status === 'fail') pf++;
+      });
+    });
+    const badge = document.getElementById(`badge-${prog.id}`);
+    if (badge) {
+      badge.textContent = `${pp}/${total}`;
+      badge.style.color = pf > 0 ? 'var(--red)' : pp === total ? 'var(--green)' : 'var(--text-dim)';
+      badge.style.borderColor = pf > 0 ? '#5a2020' : pp === total ? 'var(--green-dim)' : 'var(--border)';
+    }
+  });
+}
+
+function nextInput(el) {
+  const inputs = Array.from(document.querySelectorAll('.test-actual input'));
+  const idx = inputs.indexOf(el);
+  if (idx < inputs.length - 1) inputs[idx+1].focus();
+}
+
+function updateTimestamp() {
+  document.getElementById('ts-last').textContent = new Date().toLocaleTimeString();
+}
+
+function buildExportData() {
+  const out = {
+    exportedAt: new Date().toISOString(),
+    sessionStart: document.getElementById('ts-start').textContent,
+    summary: {
+      pass: parseInt(document.getElementById('count-pass').textContent),
+      fail: parseInt(document.getElementById('count-fail').textContent),
+      skip: parseInt(document.getElementById('count-skip').textContent),
+    },
+    programs: {}
+  };
+
+  TESTS.forEach(prog => {
+    out.programs[prog.id] = { desc: prog.desc, groups: [] };
+    prog.groups.forEach((g, gi) => {
+      const gout = { label: g.label, tests: [] };
+      g.tests.forEach((t, ti) => {
+        const k = key(prog.id, gi, ti);
+        const s = state[k] || {};
+        gout.tests.push({
+          inputs: t.inputs,
+          expected: t.expected,
+          actual: s.actual || '',
+          status: s.status || 'untested',
+          note: s.note || '',
+        });
+      });
+      out.programs[prog.id].groups.push(gout);
+    });
+  });
+
+  return out;
+}
+
+function openExport() {
+  const data = buildExportData();
+  document.getElementById('export-pre').textContent = JSON.stringify(data, null, 2);
+  document.getElementById('modal').classList.add('open');
+}
+
+function closeExport() {
+  document.getElementById('modal').classList.remove('open');
+}
+
+function copyExport() {
+  const txt = document.getElementById('export-pre').textContent;
+  navigator.clipboard.writeText(txt).then(() => {
+    const btn = event.target;
+    btn.textContent = 'COPIED!';
+    setTimeout(() => btn.textContent = 'COPY TO CLIPBOARD', 1500);
+  });
+}
+
+function downloadExport() {
+  const data = buildExportData();
+  const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `ti84-test-results-${Date.now()}.json`;
+  a.click();
+}
+
+// Init
+document.addEventListener('DOMContentLoaded', () => {
+  document.getElementById('ts-start').textContent = new Date().toLocaleString();
+  buildUI();
+  updateScores();
+});
+
+document.getElementById('modal').addEventListener('click', e => {
+  if (e.target === document.getElementById('modal')) closeExport();
+});
+</script>
+</body>
+</html>
