@@ -2,11 +2,14 @@
 
 Seven TI-BASIC programs for the TI-84 Plus covering the math topics that show up most on the ACT. Programs are source-controlled here and compiled to `.8xp` files for transfer.
 
+> [!NOTE]
+> Programs here were made with the help of [Claude Code](claude.ai). I however did the troubleshooting (Claude isnt very good at TI-Basic)
+
 ## Programs
 
 | Name | What it does |
 |------|-------------|
-| `QUADFORM` | Quadratic formula — two real roots, double root, or complex |
+| `QUADFORM` | Quadratic formula - two real roots, double root, or complex |
 | `DISTMID` | Distance and midpoint between two points |
 | `LINEQ` | Slope and y-intercept from two points, catches vertical lines |
 | `CIRCFORM` | Area/circumference, arc length, sector area (menu-driven) |
@@ -51,13 +54,13 @@ sudo udevadm control --reload-rules && sudo udevadm trigger
 
 ## Testing
 
-Open `test.html` in a browser. All test cases are pre-filled — run each program on the calc, mark pass/fail, export results as JSON when done.
+Open `test.html` in a browser. All test cases are pre-filled, run each program on the calc, mark pass/fail, export results as JSON when done.
 
 ## Notes on tokenization
 
 A few things that tripped up the `tivars` encoder and are already handled in `compile.py`:
 
-- Source lines must not have a leading `:` — tivars encodes it as a literal colon token, not a line separator
+- Source lines must not have a leading `:` - tivars encodes it as a literal colon token, not a line separator
 - Negation (`-B`) needs `~B` in source (`0xB0`), not the subtraction operator (`0x71`)
 - `Pause`, `Disp`, `Input`, `Lbl`, `Goto` all need a trailing space to match the keyword token
 
